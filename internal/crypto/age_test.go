@@ -52,16 +52,55 @@ func TestAgePassphraseRoundTrip(t *testing.T) {
 	roundTrip(t, enc, id)
 }
 
-func TestAgeRecipientsRoundTrip(t *testing.T) {
-	id, err := age.GenerateX25519Identity()
+func TestAgeRecipients(t *testing.T) {
+	x, err := age.GenerateX25519Identity() //nolint:staticcheck // X25519 recipients are still supported
 	if err != nil {
 		t.Fatal(err)
 	}
-	enc, err := NewAgeRecipients([]string{id.Recipient().String()})
+	pq, err := age.GenerateHybridIdentity()
 	if err != nil {
 		t.Fatal(err)
 	}
-	roundTrip(t, enc, id)
+	xKey, pqKey := x.Recipient().String(), pq.Recipient().String()
+
+	for _, tc := range []struct {
+		name string
+		key  string
+		id   age.Identity
+	}{
+		{"x25519", xKey, x},
+		{"post-quantum", pqKey, pq},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			enc, err := NewAgeRecipients([]string{tc.key})
+			if err != nil {
+				t.Fatal(err)
+			}
+			roundTrip(t, enc, tc.id)
+		})
+	}
+
+	t.Run("mixed is refused", func(t *testing.T) {
+		enc, err := NewAgeRecipients([]string{xKey, pqKey})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		_, err = enc.Wrap(&out)
+		if err == nil {
+			t.Fatal("Wrap accepted X25519 and post-quantum recipients together")
+		}
+		t.Log(err)
+		if out.Len() != 0 {
+			t.Errorf("Wrap wrote %d bytes before failing", out.Len())
+		}
+	})
+
+	t.Run("invalid post-quantum key", func(t *testing.T) {
+		if _, err := NewAgeRecipients([]string{"age1pq1invalid"}); err == nil {
+			t.Fatal("NewAgeRecipients accepted a malformed key")
+		}
+	})
 }
 
 func TestNewFactorySelectsImplementation(t *testing.T) {

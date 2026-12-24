@@ -18,7 +18,8 @@ defaults:
 # encryption:
 #   method: gpg
 #   passphrase_file: /run/secrets/backup_passphrase
-# --- or, age public-key mode (container never holds the private key):
+# --- or, age public-key mode (container never holds the private key).
+# Accepts age1pq1... (post-quantum) or age1... (X25519) keys, not both together:
 # encryption:
 #   method: age
 #   recipients:

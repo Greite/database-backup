@@ -183,6 +183,8 @@ encryption:
     - age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p
 ```
 
+Both post-quantum keys (`age1pq1...`, the default of `age-keygen` since age 1.4.0) and X25519 keys (`age1...`) are accepted. age recommends post-quantum keys for new setups. The two kinds cannot be mixed in the same `recipients` list: every backup would fail. Decrypting a file encrypted to an `age1pq1...` key requires age 1.3.0 or later.
+
 The v1 environment variables `BACKUP_ENCRYPTION_PASSPHRASE` and `BACKUP_ENCRYPTION_PASSPHRASE_FILE` remain supported and produce the same GPG-compatible files when no `encryption:` block is present.
 
 #### Docker secrets (`password_file`)

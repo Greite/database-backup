@@ -3,6 +3,7 @@ package crypto
 import (
 	"fmt"
 	"io"
+	"strings"
 
 	"filippo.io/age"
 )
@@ -20,12 +21,19 @@ func NewAgePassphrase(passphrase string) (Encryptor, error) {
 	return ageEncryptor{recipients: []age.Recipient{r}}, nil
 }
 
-// NewAgeRecipients returns an age Encryptor for X25519 public keys.
+// NewAgeRecipients returns an age Encryptor for post-quantum (age1pq1...)
+// or X25519 (age1...) public keys. age refuses to mix both in one file.
 // The container never holds the private key in this mode.
 func NewAgeRecipients(keys []string) (Encryptor, error) {
 	var rs []age.Recipient
 	for _, k := range keys {
-		r, err := age.ParseX25519Recipient(k)
+		var r age.Recipient
+		var err error
+		if strings.HasPrefix(k, "age1pq1") {
+			r, err = age.ParseHybridRecipient(k)
+		} else {
+			r, err = age.ParseX25519Recipient(k) //nolint:staticcheck // deprecated upstream, but existing X25519 keys must keep working
+		}
 		if err != nil {
 			return nil, fmt.Errorf("age recipient %q: %w", k, err)
 		}
